@@ -82,37 +82,50 @@
 - **`OSTCBStat` 位掩码**：`OS_STAT_RDY = 0x00`、`OS_STAT_SEM = 0x01`、`OS_STAT_MBOX = 0x02`、`OS_STAT_Q = 0x04`、`OS_STAT_SUSPEND = 0x08`；V2.52 新增 `OS_STAT_MUTEX = 0x10`、`OS_STAT_FLAG = 0x20`。（**注意：延时 `OSTCBDly` 没有对应 `OSTCBStat` 位！**）
 - **`OSEventType`**：`UNUSED=0`、`MBOX=1`、`Q=2`、`SEM=3`、`MUTEX=4`、`FLAG=5`。
 - **高频错误码（全面对齐课件 04–05 讲）**：`OS_NO_ERR(0)`、`OS_ERR_EVENT_TYPE(1)`、`OS_ERR_PEND_ISR(2)`、`OS_ERR_POST_NULL_PTR(3)`、`OS_TIMEOUT(10)`、`OS_TASK_NOT_EXIST(11)`、`OS_MBOX_FULL(20)`、`OS_Q_FULL(30)`、`OS_PRIO_EXIST(40)`、`OS_PRIO_ERR(41)`、`OS_PRIO_INVALID(42)`、`OS_SEM_OVF(50)`、`OS_TASK_DEL_ERR(60)`、`OS_TASK_DEL_IDLE(61)`、`OS_TASK_DEL_REQ(62)`、`OS_TASK_DEL_ISR(63)`、`OS_TIME_NOT_DLY(80)`、`OS_TIME_INVALID_MINUTES/SECONDS/MILLI(81/82/83)`、`OS_TIME_ZERO_DLY(84)`、`OS_TASK_SUSPEND_PRIO/IDLE(90/91)`、`OS_TASK_RESUME_PRIO/NOT_SUSPENDED(100/101)`、`OS_MEM_NO_FREE_BLKS(113)`、`OS_ERR_NOT_MUTEX_OWNER(120)`、`OS_TASK_OPT_ERR(130)`。
-- **第 1 讲必背硬核数字与关键词**：嵌入式计算人机比 **`100:1`**（**`95%`** 以上嵌入式）；嵌入式系统 **4 构成**（微处理器、外围硬件、嵌入式 OS、特定应用）；按核 4 类（**MCU/MPU/DSP/SoC**）；嵌入式 OS **4 特点**（**微内核、可裁剪、低资源占用、低功耗**）；实时系统最重要设计原则（**保证系统行为的可预测性**）；$\mu\text{C/OS-II}$ 3 大特征（**源码公开、可移植 portable、可固化 ROMable**）。
+- **第 1 讲必背硬核数字与关键词**：嵌入式计算人机比 **`100:1`**（**`95%`** 以上嵌入式）；嵌入式系统 **4 构成**（微处理器、外围硬件、嵌入式 OS、特定应用）；按核 4 类（**MCU/MPU/DSP/SoC**）；嵌入式 OS **4 特点**（**微内核、可裁剪、低资源占用、低功耗**）；实时系统最重要设计原则（**保证系统行为的可预测性**）；μC/OS-II 3 大特征（**源码公开、可移植 portable、可固化 ROMable**）。
 
 ### 2. 全书 6 大必背核心公式
 1. **就绪表 / 等待表位图双向映射**：
-   $$y = \text{prio} \gg 3, \quad x = \text{prio} \;\&\; \text{0x07}, \quad \text{prio} = (y \ll 3) + x = 8y + x$$
+   - `y = prio >> 3`，`x = prio & 0x07`，`prio = (y << 3) + x = 8 * y + x`
 2. **RMS 可调度性充分条件**：
-   $$\sum_{i=1}^{n} \frac{E_i}{T_i} \le n\left(2^{1/n} - 1\right) \quad (n=1:1.000,\; 2:0.828,\; 3:0.779,\; 4:0.756,\; 5:0.743,\; \infty:0.693)$$
+
+$$
+\sum_{i=1}^{n} \frac{E_i}{T_i} \le n\left(2^{1/n} - 1\right)
+$$
+
+   （常用上界：`n=1: 1.000`、`n=2: 0.828`、`n=3: 0.779`、`n=4: 0.756`、`n=5: 0.743`、`n→∞: 0.693`）
+
 3. **CPU 利用率公式**：
-   $$\text{OSCPUUsage} = 100 - \frac{100 \times \text{OSIdleCtr}}{\text{OSIdleCtrMax}} \;(\%)$$
+
+$$
+\text{OSCPUUsage} = 100 - \frac{100 \times \text{OSIdleCtr}}{\text{OSIdleCtrMax}} \quad (\%)
+$$
+
 4. **可剥夺内核中断三时间**：
-   - 中断延迟 $= \max(\text{最长指令}, \text{用户关中断}, \text{内核关中断}) + \text{跳转 ISR 首指令}$
-   - 中断响应 $= \text{中断延迟} + \text{保存 CPU 寄存器} + OSIntEnter()$
-   - 中断恢复 $= OSIntExit()\text{判调度} + \text{恢复最高优先级任务寄存器} + \text{中断返回指令}$
+   - **中断延迟** `= max(最长指令, 用户关中断, 内核关中断) + 跳转 ISR 首指令`
+   - **中断响应** `= 中断延迟 + 保存 CPU 寄存器 + OSIntEnter()`
+   - **中断恢复** `= OSIntExit() 判调度 + 恢复最高优先级任务寄存器 + 中断返回指令`
 5. **RAM 总需求**：
-   - 无独立中断栈：$\text{应用 RAM} + \text{内核 RAM} + \sum(\text{任务栈} + \text{最大中断嵌套栈})$
-   - 有独立中断栈：$\text{应用 RAM} + \text{内核 RAM} + \sum\text{任务栈} + \text{最大中断嵌套栈}$
+   - **无独立中断栈**：`应用 RAM + 内核 RAM + ∑(任务栈 + 最大中断嵌套栈)`
+   - **有独立中断栈**：`应用 RAM + 内核 RAM + ∑(任务栈) + 最大中断嵌套栈`
 6. **`OSTimeDlyHMSM` 毫秒四舍五入拍数**：
-   $$\text{ticks}_{\text{ms}} = \left\lfloor \frac{f_{\text{tick}} \cdot \left(\text{milli} + \lfloor 500 / f_{\text{tick}} \rfloor\right)}{1000} \right\rfloor$$
+
+$$
+\text{ticks}_{\text{ms}} = \left\lfloor \frac{f_{\text{tick}} \cdot \left(\text{milli} + \lfloor 500 / f_{\text{tick}} \rfloor\right)}{1000} \right\rfloor
+$$
 
 ---
 
 ## 三、15 大期末考试致命红线避坑清单（进考场前逐条核对！）
 
-1. **红线 1**：$\mu\text{C/OS-II}$ **不支持**时间片轮转，各任务优先级必须唯一，**数字越小优先级越高**。
+1. **红线 1**：μC/OS-II **不支持**时间片轮转，各任务优先级必须唯一，**数字越小优先级越高**。
 2. **红线 2**：`OSInit()` 必须最先调用；在 `OSStart()` 之前**至少建立 1 个用户任务**（若开统计任务则**只能**建立 1 个起始任务，在其中先开节拍再调 `OSStatInit()`，然后才能建其他任务）。
 3. **红线 3**：**绝对不能在 `OSInit()` 与 `OSStart()` 之间允许时钟节拍中断**，必须在 `OSStart()` 后启动的第一个任务中开启！
 4. **红线 4**：`OSSchedLock()` 上锁期间**中断依然打开**，但**严禁调用任何会使当前任务阻塞/挂起的 API**，否则系统永久死锁。
 5. **红线 5**：从就绪表/等待表移除任务时，**只有当 `OSRdyTbl[y]` 整字节清零（`== 0`）时**，才能清除 `OSRdyGrp` 的第 `y` 位！
 6. **红线 6**：`OSTaskStkSize` 与 `OS_TASK_IDLE_STK_SIZE` 的单位是 **`OS_STK` 元素个数，不是字节数**！
 7. **红线 7**：递减栈（`OS_STK_GROWTH == 1`）给 `OSTaskCreate` 传 `&Stk[SIZE - 1]`，递增栈（`== 0`）传 `&Stk[0]`。
-8. **红线 8**：`OSTimeDly(1)` 实际延时在 **`0 ~ 1` 拍之间**；要求至少延时 $N$ 拍必须调用 `OSTimeDly(N + 1)`；延时超过 `65535` 拍的 `OSTimeDlyHMSM` 不能被一次 `OSTimeDlyResume` 终止。
+8. **红线 8**：`OSTimeDly(1)` 实际延时在 **`0 ~ 1` 拍之间**；要求至少延时 N 拍必须调用 `OSTimeDly(N + 1)`；延时超过 `65535` 拍的 `OSTimeDlyHMSM` 不能被一次 `OSTimeDlyResume` 终止。
 9. **红线 9**：任务挂起（`OS_STAT_SUSPEND`）是**独立附加属性**——唤醒延时或收到事件后，若仍处于挂起态不会就绪；`OSTaskResume()` 后若 `OSTCBDly != 0` 也不会就绪！
 10. **红线 10**：`OSSemPost()` 发现有等待任务时，直接唤醒最高优先级等待者，**信号量计数值 `OSEventCnt` 保持 `0` 不加 1**！
 11. **红线 11**：**严禁向消息邮箱或消息队列发送 `NULL` 指针**；判消息队列满/空绝不能靠 `OSQIn == OSQOut`，必须靠 `OSQEntries == OSQSize` / `== 0`。
